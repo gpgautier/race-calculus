@@ -84,6 +84,7 @@ export async function startGame() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -92,7 +93,7 @@ export async function startGame() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 600);
   const world = createWorld(scene, renderer);
-  checkRendering(renderer, scene, world);
+  checkRendering(renderer, world);
 
   const progress = loadProgress();
   let selected = CARS[0];

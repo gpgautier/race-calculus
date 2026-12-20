@@ -90,7 +90,7 @@ public/manifest.json    Webapp-manifest voor installatie op tablets
 public/sw.js            Service worker voor installatie en cache
 public/icons/           App-iconen voor iPad, Android en favicon
 src/pwa.js              Service worker registreren en installatiehint
-src/render-check.js     Beeldtest voor GPU's die verlichte objecten zwart tekenen
+src/render-check.js     Omgevingslicht uit op GPU's die het zwart tekenen
 scripts/build-pages.mjs Pages-build met relatieve paden
 scripts/deploy-pages.mjs Build plus push naar gh-pages
 ```
@@ -128,10 +128,9 @@ Nieuwe GLB-bestanden horen in `public/models/`. Koppel ze daarna in `MODEL_FILES
 
 ### Beeldtest
 
-Sommige mobiele GPU's (gezien op een Samsung Xclipse 940) tekenen verlichte objecten zwart. Bij het starten rendert `src/render-check.js` een paar kleine testvlakjes en zet schaduwen of omgevingslicht uit als die zwart uitkomen.
+Samsung Xclipse-GPU's (gezien op een Xclipse 940) tekenen alles wat door de lucht als omgevingslicht wordt belicht zwart. `src/render-check.js` zet het omgevingslicht op die GPU's uit en maakt de gewone lampen feller. Een kleine offscreen-test vond dit niet, daarom gaat het op GPU-naam.
 
-- `?debug` toont de GPU en de meetwaarden linksonder
-- `?schaduw=aan` of `?schaduw=uit` forceert schaduwen
+- `?debug` toont de GPU en of het omgevingslicht aan staat
 - `?omgeving=aan` of `?omgeving=uit` forceert omgevingslicht
 
 ### GitHub Pages
