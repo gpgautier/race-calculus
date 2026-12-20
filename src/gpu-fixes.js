@@ -4,7 +4,7 @@
 
 const BROKEN_ENVIRONMENT_GPUS = /xclipse/i;
 
-export function checkRendering(renderer, world) {
+export function applyGpuFixes(renderer, world) {
   const params = new URLSearchParams(window.location.search);
   const gl = renderer.getContext();
   const info = gl.getExtension("WEBGL_debug_renderer_info");
