@@ -74,6 +74,50 @@ function hideAllScreens() {
   [ui.menu, ui.garage, ui.math, ui.crash, ui.clear].forEach(hide);
 }
 
+// Some mobile GPU drivers render every shadow-receiving mesh pitch black.
+// Draw one lit, shadow-receiving quad offscreen and turn shadows off if it comes out dark.
+function shadowsRenderCorrectly(renderer) {
+  const target = new THREE.WebGLRenderTarget(4, 4);
+  const scene = new THREE.Scene();
+  const light = new THREE.DirectionalLight(0xffffff, 2);
+  light.position.set(0, 10, 0);
+  light.castShadow = true;
+  light.shadow.mapSize.set(64, 64);
+  const plane = new THREE.Mesh(
+    new THREE.PlaneGeometry(4, 4),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 })
+  );
+  plane.rotation.x = -Math.PI / 2;
+  plane.receiveShadow = true;
+  scene.add(light, plane);
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20);
+  camera.position.set(0, 5, 0);
+  camera.lookAt(0, 0, 0);
+
+  const pixel = new Uint8Array(4);
+  let ok = false;
+  try {
+    renderer.shadowMap.enabled = true;
+    renderer.setRenderTarget(target);
+    renderer.setClearColor(0x000000, 1);
+    renderer.clear();
+    renderer.render(scene, camera);
+    renderer.readRenderTargetPixels(target, 2, 2, 1, 1, pixel);
+    ok = pixel[0] > 40;
+  } catch {
+    ok = false;
+  } finally {
+    renderer.setRenderTarget(null);
+    light.shadow.map?.dispose();
+    light.dispose();
+    plane.geometry.dispose();
+    plane.material.dispose();
+    target.dispose();
+  }
+  if (!ok) console.warn("Schaduwen werken niet goed op dit apparaat; ze staan uit.");
+  return ok;
+}
+
 export async function startGame() {
   await loadCarModels();
   document.getElementById("loading")?.classList.add("hidden");
@@ -83,8 +127,8 @@ export async function startGame() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.enabled = shadowsRenderCorrectly(renderer);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
