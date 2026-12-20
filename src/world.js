@@ -194,6 +194,12 @@ export function createWorld(scene, renderer) {
   const treeSpan = 70 * 6.4;
 
   return {
+    // Fallback for GPUs that render environment lighting black: brighter plain lights instead.
+    disableEnvironment() {
+      scene.environment = null;
+      hemi.intensity = 2.2;
+      sun.intensity = 2.6;
+    },
     update(distance, playerX) {
       roadMat.map.offset.y = distance * 0.035;
       const scroll = (distance * 1.15) % 8;

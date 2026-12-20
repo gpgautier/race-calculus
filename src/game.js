@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { CARS, createPlayerCar, createPoliceCar, createTrafficCar, loadCarModels, scorchCar } from "./cars.js";
 import { createWorld } from "./world.js";
+import { checkRendering } from "./render-check.js";
 import { makeProblem } from "./math.js";
 import { GameAudio } from "./audio.js";
 
@@ -74,76 +75,6 @@ function hideAllScreens() {
   [ui.menu, ui.garage, ui.math, ui.crash, ui.clear].forEach(hide);
 }
 
-// Some mobile GPU drivers render every shadow-receiving mesh pitch black.
-// Draw one lit, shadow-receiving quad offscreen and turn shadows off if it comes out dark.
-function shadowsRenderCorrectly(renderer) {
-  const target = new THREE.WebGLRenderTarget(4, 4);
-  const scene = new THREE.Scene();
-  const light = new THREE.DirectionalLight(0xffffff, 2);
-  light.position.set(0, 10, 0);
-  light.castShadow = true;
-  light.shadow.mapSize.set(2048, 2048);
-  const plane = new THREE.Mesh(
-    new THREE.PlaneGeometry(4, 4),
-    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 })
-  );
-  plane.rotation.x = -Math.PI / 2;
-  plane.receiveShadow = true;
-  scene.add(light, plane);
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20);
-  camera.position.set(0, 5, 0);
-  camera.lookAt(0, 0, 0);
-
-  const pixel = new Uint8Array(4);
-  let ok = false;
-  try {
-    renderer.shadowMap.enabled = true;
-    renderer.setRenderTarget(target);
-    renderer.setClearColor(0x000000, 1);
-    renderer.clear();
-    renderer.render(scene, camera);
-    renderer.readRenderTargetPixels(target, 2, 2, 1, 1, pixel);
-    ok = pixel[0] > 40;
-  } catch (error) {
-    ok = false;
-    pixel[3] = 0;
-    console.warn(error);
-  } finally {
-    renderer.setRenderTarget(null);
-    light.shadow.map?.dispose();
-    light.dispose();
-    plane.geometry.dispose();
-    plane.material.dispose();
-    target.dispose();
-  }
-  if (!ok) console.warn("Schaduwen werken niet goed op dit apparaat; ze staan uit.");
-  return { ok, pixel: Array.from(pixel) };
-}
-
-// ?schaduw=uit or ?schaduw=aan overrides the self-test; ?debug shows what was chosen.
-function chooseShadows(renderer) {
-  const params = new URLSearchParams(window.location.search);
-  const forced = params.get("schaduw");
-  const test = shadowsRenderCorrectly(renderer);
-  const enabled = forced === "uit" ? false : forced === "aan" ? true : test.ok;
-  if (params.has("debug")) {
-    const gl = renderer.getContext();
-    const info = gl.getExtension("WEBGL_debug_renderer_info");
-    const gpu = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
-    const box = document.createElement("pre");
-    box.style.cssText =
-      "position:fixed;left:8px;bottom:8px;z-index:9999;margin:0;padding:6px 8px;max-width:90vw;white-space:pre-wrap;" +
-      "font:12px/1.3 monospace;color:#fff;background:rgba(0,0,0,.7);border-radius:6px;pointer-events:none";
-    box.textContent = [
-      `GPU: ${gpu}`,
-      `Zelftest pixel: ${test.pixel.join(",")} (${test.ok ? "goed" : "fout"})`,
-      `Schaduwen: ${enabled ? "aan" : "uit"}${forced ? ` (geforceerd: ${forced})` : ""}`,
-    ].join("\n");
-    document.body.append(box);
-  }
-  return enabled;
-}
-
 export async function startGame() {
   await loadCarModels();
   document.getElementById("loading")?.classList.add("hidden");
@@ -154,7 +85,6 @@ export async function startGame() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.shadowMap.enabled = chooseShadows(renderer);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -162,6 +92,7 @@ export async function startGame() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 600);
   const world = createWorld(scene, renderer);
+  checkRendering(renderer, scene, world);
 
   const progress = loadProgress();
   let selected = CARS[0];

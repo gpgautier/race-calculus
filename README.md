@@ -90,6 +90,7 @@ public/manifest.json    Webapp-manifest voor installatie op tablets
 public/sw.js            Service worker voor installatie en cache
 public/icons/           App-iconen voor iPad, Android en favicon
 src/pwa.js              Service worker registreren en installatiehint
+src/render-check.js     Beeldtest voor GPU's die verlichte objecten zwart tekenen
 scripts/build-pages.mjs Pages-build met relatieve paden
 scripts/deploy-pages.mjs Build plus push naar gh-pages
 ```
@@ -125,6 +126,14 @@ De GLB-auto's komen uit de CC0-packs Car Park and Road Vehicle Fleet en Vehicle 
 
 Nieuwe GLB-bestanden horen in `public/models/`. Koppel ze daarna in `MODEL_FILES` en, als het een speelbare auto is, in `CARS`.
 
+### Beeldtest
+
+Sommige mobiele GPU's (gezien op een Samsung Xclipse 940) tekenen verlichte objecten zwart. Bij het starten rendert `src/render-check.js` een paar kleine testvlakjes en zet schaduwen of omgevingslicht uit als die zwart uitkomen.
+
+- `?debug` toont de GPU en de meetwaarden linksonder
+- `?schaduw=aan` of `?schaduw=uit` forceert schaduwen
+- `?omgeving=aan` of `?omgeving=uit` forceert omgevingslicht
+
 ### GitHub Pages
 
 De live site komt uit branch `gh-pages`, map `/`.
@@ -142,7 +151,7 @@ Publiceren naar de live site:
 1. Commit en push de broncode naar `main`.
 2. Werk daarna `gh-pages` bij met de nieuwe `pages-dist`.
 
-`npm run deploy:pages` maakt een lege tijdelijke repo en pusht `gh-pages`. Als `gh-pages` al bestaat, weigert Git die push. Werk `gh-pages` dan bij door de bestaande branch te clonen, de inhoud te vervangen door `pages-dist`, te committen en te pushen.
+`npm run deploy:pages` clonet de bestaande `gh-pages`, vervangt de inhoud door `pages-dist`, commit en pusht zonder force. Bestaat `gh-pages` nog niet, dan maakt het script de branch aan.
 
 De workflow in `.github/workflows/pages.yml` start bij een push naar `main`. Die Actions-deploy gebruikt de `github-pages` environment. Op dit account mag `main` daar nu niet deployen. Zolang dat zo blijft, is `gh-pages` de werkende route.
 
