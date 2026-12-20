@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="RekenRace" />
+    <meta name="theme-color" content="#07090d" />
+    <meta name="application-name" content="RekenRace" />
+    <title>RekenRace</title>
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Source+Sans+3:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="./assets/index-DbW2_htD.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CY86KnQb.css">
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <div id="loading" class="screen" aria-live="polite">
+      <div class="panel">
+        <p class="eyebrow">Laden</p>
+        <h2>Auto's klaarzetten</h2>
+        <p>De snelweg en de racewagens worden geladen.</p>
+      </div>
+    </div>
+
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-chip">
+          <span class="label">Auto</span>
+          <strong id="hud-car">Bugatti</strong>
+        </div>
+        <div class="hud-chip">
+          <span class="label">Rit</span>
+          <strong id="hud-stage">1 / 4</strong>
+        </div>
+        <div class="hud-chip">
+          <span class="label">Score</span>
+          <strong id="hud-score">0</strong>
+        </div>
+        <div class="hud-chip">
+          <span class="label">Volgende som</span>
+          <strong id="hud-math-timer">15</strong>
+        </div>
+        <div class="hud-chip">
+          <span class="label">Versnelling</span>
+          <strong id="hud-gear">1</strong>
+        </div>
+        <button type="button" id="btn-garage" class="btn garage-btn">Garage</button>
+      </div>
+
+      <div class="speedo">
+        <svg viewBox="0 0 200 120" aria-hidden="true">
+          <path class="speedo-track" d="M20 110 A80 80 0 0 1 180 110" />
+          <path id="speedo-fill" class="speedo-fill" d="M20 110 A80 80 0 0 1 180 110" />
+        </svg>
+        <div class="speedo-readout">
+          <strong id="hud-speed">0</strong>
+          <span>km/u</span>
+        </div>
+      </div>
+
+      <div id="police-alert" class="police-alert hidden">Politie achter je!</div>
+
+      <div id="bomb" class="bomb hidden">
+        <div class="bomb-icon">💣</div>
+        <div>
+          <strong>Snelheidsbom</strong>
+          <p id="bomb-text">Te langzaam! Geef gas!</p>
+        </div>
+        <div id="bomb-count" class="bomb-count">5</div>
+      </div>
+
+      <div class="touch" id="touch">
+        <div class="touch-steer">
+          <button type="button" data-key="left" aria-label="Links">◀</button>
+          <button type="button" data-key="right" aria-label="Rechts">▶</button>
+        </div>
+        <div class="touch-drive">
+          <button type="button" data-key="brake" aria-label="Remmen">Rem</button>
+          <button type="button" data-key="gas" aria-label="Gas">Gas</button>
+        </div>
+      </div>
+    </div>
+
+    <section id="screen-menu" class="screen hidden">
+      <div class="panel hero">
+        <p class="eyebrow">Snelweg · Rekenen · Racen</p>
+        <h1>RekenRace</h1>
+        <p class="lead">
+          Rijd tussen het verkeer door. Bots je, dan begin je opnieuw. Ga je te
+          langzaam, dan ontploft de snelheidsbom. Elke 15 seconden komt er een som.
+          Rijd je harder dan 120 km/u, dan komt de politie achter je aan.
+        </p>
+        <button type="button" id="btn-start" class="btn primary">Start</button>
+        <div id="install-hint" class="install-hint hidden">
+          <p id="install-text">Zet RekenRace op je beginscherm, dan start hij als app.</p>
+          <div class="install-actions">
+            <button type="button" id="btn-install" class="btn primary hidden">Installeren</button>
+            <button type="button" id="btn-install-dismiss" class="btn">Niet nu</button>
+          </div>
+        </div>
+        <p class="hint">iPad: gebruik de knoppen op het scherm · computer: pijltjes of A/D, omhoog is gas, omlaag is rem · een goed antwoord wordt meteen goedgekeurd</p>
+      </div>
+    </section>
+
+    <section id="screen-garage" class="screen hidden" aria-hidden="true">
+      <div class="panel garage">
+        <p class="eyebrow">Garage</p>
+        <h2>Kies je auto</h2>
+        <div id="car-grid" class="car-grid"></div>
+        <div class="garage-actions">
+          <button type="button" id="btn-race" class="btn primary">Rijden</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-math" class="screen hidden dim" aria-hidden="true">
+      <div class="panel math-panel">
+        <p class="eyebrow">Rekensom · <span id="math-time">7.0</span>s</p>
+        <h2 id="math-question">7 × 8</h2>
+        <form id="math-form">
+          <input
+            id="math-answer"
+            type="number"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="Antwoord"
+          />
+          <button type="submit" class="btn primary">Check</button>
+        </form>
+        <p id="math-feedback" class="feedback"></p>
+        <button type="button" id="btn-math-garage" class="btn">Garage</button>
+      </div>
+    </section>
+
+    <section id="screen-crash" class="screen hidden dim" aria-hidden="true">
+      <div class="panel crash-banner">
+        <p class="eyebrow">Oeps</p>
+        <h2 id="crash-title">Botsing!</h2>
+        <p id="crash-text">Je bent tegen een auto gereden. Probeer de rit opnieuw.</p>
+        <div class="garage-actions">
+          <button type="button" id="btn-retry" class="btn primary">Opnieuw</button>
+          <button type="button" id="btn-crash-garage" class="btn">Garage</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-clear" class="screen hidden dim" aria-hidden="true">
+      <div class="panel">
+        <p class="eyebrow">Rit gehaald</p>
+        <h2 id="clear-title">Goed gereden!</h2>
+        <p id="clear-text">De volgende auto is ontgrendeld.</p>
+        <button type="button" id="btn-next" class="btn primary">Naar de garage</button>
+      </div>
+    </section>
+  </body>
+</html>
