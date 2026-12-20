@@ -20,8 +20,9 @@ Voeg geen extra libraries, bundlers of frameworks toe tenzij de gebruiker daarom
 ## Bestanden
 
 - `src/game.js`: state, HUD, politie, sommen, botsingen
-- `src/cars.js`: `CARS`, GLB-laden, Boaz Auto, Sepp Motor
-- `src/world.js`: weg en omgeving
+- `src/cars.js`: `CARS`, GLB-laden, Boaz Auto, Sepp Motor, remlichten
+- `src/coins.js`: munten op de weg
+- `src/world.js`: weg, omgeving en dagdelen
 - `src/math.js`: sommen
 - `src/audio.js`: motor, feedbackpiepjes, samples
 - `src/gpu-fixes.js`: omgevingslicht uit op GPU's die het zwart tekenen

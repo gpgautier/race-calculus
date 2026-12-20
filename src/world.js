@@ -72,15 +72,38 @@ function makeTree() {
   return tree;
 }
 
-function configureSky(sky) {
+// One preset per time of day. "middag" is the original look. polar/azimuth place the sun in
+// the sky shader (azimuth 0 is straight ahead of the player); sunOffset places the light.
+export const TIMES_OF_DAY = {
+  ochtend: {
+    polar: 74, azimuth: 120, turbidity: 4, rayleigh: 1.1,
+    hemiSky: 0xd8e6ff, hemiGround: 0x46523a, hemi: 0.8,
+    sunColor: 0xffe0b8, sun: 1.8, sunOffset: [-50, 40, 15],
+    fog: 0xc9d4de, exposure: 1.05, headlights: false,
+  },
+  middag: {
+    polar: 78, azimuth: 160, turbidity: 6, rayleigh: 1.4,
+    hemiSky: 0xcfe6ff, hemiGround: 0x3d4a2e, hemi: 0.85,
+    sunColor: 0xfff1d6, sun: 2.1, sunOffset: [-40, 60, -10],
+    fog: 0xb9c7d6, exposure: 1.05, headlights: false,
+  },
+  avond: {
+    polar: 88.5, azimuth: 15, turbidity: 10, rayleigh: 3,
+    hemiSky: 0x9aa3d0, hemiGround: 0x2e2a33, hemi: 0.5,
+    sunColor: 0xff9a5c, sun: 1.3, sunOffset: [-12, 9, 60],
+    fog: 0x9c8fa6, exposure: 0.95, headlights: true,
+  },
+};
+
+function configureSky(sky, preset) {
   sky.scale.setScalar(4500);
   const uniforms = sky.material.uniforms;
-  uniforms.turbidity.value = 6;
-  uniforms.rayleigh.value = 1.4;
+  uniforms.turbidity.value = preset.turbidity;
+  uniforms.rayleigh.value = preset.rayleigh;
   uniforms.mieCoefficient.value = 0.005;
   uniforms.mieDirectionalG.value = 0.8;
   const sunPos = new THREE.Vector3();
-  sunPos.setFromSphericalCoords(1, THREE.MathUtils.degToRad(78), THREE.MathUtils.degToRad(160));
+  sunPos.setFromSphericalCoords(1, THREE.MathUtils.degToRad(preset.polar), THREE.MathUtils.degToRad(preset.azimuth));
   uniforms.sunPosition.value.copy(sunPos);
 }
 
@@ -100,18 +123,44 @@ export function createWorld(scene, renderer) {
   scene.add(sun.target);
 
   const sky = new Sky();
-  configureSky(sky);
   scene.add(sky);
 
   const envScene = new THREE.Scene();
   const envSky = new Sky();
-  configureSky(envSky);
   envScene.add(envSky);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(envScene).texture;
-  pmrem.dispose();
+  const envMaps = {};
+  let useEnvironment = true;
+  let hemiBoost = 1;
+  let sunBoost = 1;
+  let preset = TIMES_OF_DAY.middag;
 
   scene.fog = new THREE.Fog(0xb9c7d6, 70, 210);
+
+  const headlight = new THREE.SpotLight(0xfff2d0, 0, 60, THREE.MathUtils.degToRad(28), 0.5, 1.2);
+  scene.add(headlight, headlight.target);
+
+  function applyTimeOfDay(name) {
+    preset = TIMES_OF_DAY[name] || TIMES_OF_DAY.middag;
+    configureSky(sky, preset);
+    if (useEnvironment) {
+      if (!envMaps[name]) {
+        configureSky(envSky, preset);
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        envMaps[name] = pmrem.fromScene(envScene).texture;
+        pmrem.dispose();
+      }
+      scene.environment = envMaps[name];
+    }
+    hemi.color.set(preset.hemiSky);
+    hemi.groundColor.set(preset.hemiGround);
+    hemi.intensity = preset.hemi * hemiBoost;
+    sun.color.set(preset.sunColor);
+    sun.intensity = preset.sun * sunBoost;
+    scene.fog.color.set(preset.fog);
+    renderer.toneMappingExposure = preset.exposure;
+    headlight.intensity = preset.headlights ? 60 : 0;
+  }
+  applyTimeOfDay("middag");
 
   const grass = new THREE.Mesh(
     new THREE.PlaneGeometry(240, 500),
@@ -196,10 +245,13 @@ export function createWorld(scene, renderer) {
   return {
     // Fallback for GPUs that render environment lighting black: brighter plain lights instead.
     disableEnvironment() {
+      useEnvironment = false;
       scene.environment = null;
-      hemi.intensity = 2.2;
-      sun.intensity = 2.6;
+      hemiBoost = 2.6;
+      sunBoost = 1.24;
+      applyTimeOfDay(Object.keys(TIMES_OF_DAY).find((key) => TIMES_OF_DAY[key] === preset));
     },
+    setTimeOfDay: applyTimeOfDay,
     update(distance, playerX) {
       roadMat.map.offset.y = distance * 0.035;
       const scroll = (distance * 1.15) % 8;
@@ -214,7 +266,9 @@ export function createWorld(scene, renderer) {
         tree.position.z = ((((base - distance * 1.15) % treeSpan) + treeSpan) % treeSpan) - 30;
       });
       sun.target.position.set(playerX, 0, 10);
-      sun.position.set(playerX - 40, 60, -10);
+      sun.position.set(playerX + preset.sunOffset[0], preset.sunOffset[1], preset.sunOffset[2]);
+      headlight.position.set(playerX, 1.1, 1.6);
+      headlight.target.position.set(playerX, 0, 18);
     },
   };
 }
