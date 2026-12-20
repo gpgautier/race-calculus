@@ -34,8 +34,6 @@ Open daarna het adres dat Vite toont. Standaard is dat [http://localhost:5173/](
 
 Bots je, dan begin je de rit opnieuw. Ga je langzamer dan 82 km/u, dan ontploft de snelheidsbom. Rijd je harder dan 120 km/u, dan komt er één politieauto achter je aan. Na een som is de politie weer weg. Een rit duurt 120 seconden.
 
-Onderweg liggen rijen gouden munten in de rijbanen. Rijd erdoorheen om ze op te pakken; de teller staat in de HUD en aan het eind van de rit. Elke rit valt in de ochtend, de middag of de avond. 's Avonds gaat de zon onder en heeft je auto koplampen. Als je remt, gaan je remlichten fel branden en zie je een rode gloed achter je auto.
-
 ## Installeren op een tablet
 
 RekenRace is een installeerbare webapp. Na installatie staat hij als icoon op het beginscherm en opent hij fullscreen.
@@ -93,7 +91,6 @@ public/sw.js            Service worker voor installatie en cache
 public/icons/           App-iconen voor iPad, Android en favicon
 src/pwa.js              Service worker registreren en installatiehint
 src/gpu-fixes.js        Omzeilingen voor GPU's die het beeld verkeerd tekenen
-src/coins.js            Munten op de weg
 scripts/build-pages.mjs Pages-build met relatieve paden
 scripts/deploy-pages.mjs Build plus push naar gh-pages
 ```
@@ -109,8 +106,6 @@ De belangrijkste constanten staan bovenaan `src/game.js`:
 - `MATH_EVERY`: 15 seconden tussen sommen
 - `STAGE_SECONDS`: 120 seconden per rit
 - `ANSWER_START`: 7 seconden voor de eerste som, daarna steeds een halve seconde minder tot minimaal 2,5 seconde
-
-Het dagdeel wordt per rit willekeurig gekozen uit `TIMES_OF_DAY` in `src/world.js`. Met `?dagdeel=ochtend`, `?dagdeel=middag` of `?dagdeel=avond` zet je het vast. Remlichten staan in `addBrakeLights` en `setBrakeLights` in `src/cars.js`.
 
 Voortgang staat in `localStorage` onder `rekenrace-progress`. De score wordt bewaard. Alle auto's blijven ontgrendeld.
 

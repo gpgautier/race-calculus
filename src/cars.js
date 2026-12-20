@@ -498,7 +498,7 @@ export function createSeppMotor(spec) {
   exhaust.position.set(0.22, 0.42, -0.85);
   const tailLight = new THREE.Mesh(
     new THREE.BoxGeometry(0.16, 0.08, 0.06),
-    new THREE.MeshStandardMaterial({ name: "lightRed", color: 0xff2a2a, emissive: 0xff2a2a, emissiveIntensity: 1.8 })
+    new THREE.MeshStandardMaterial({ color: 0xff2a2a, emissive: 0xff2a2a, emissiveIntensity: 1.8 })
   );
   tailLight.position.set(0, 0.98, -1.28);
 
@@ -523,90 +523,10 @@ export function createSeppMotor(spec) {
   return group;
 }
 
-// Brake lights skip tone mapping: ACES turns bright red into pale orange.
-const TAIL_GLOW = 0.35;
-const BRAKE_GLOW = 1.6;
-
-// Rear lights that flare up when braking. Uses the model's own red lights when it has them,
-// otherwise adds two small lamps at the back of the bounding box.
-function addBrakeLights(root) {
-  const materials = new Set();
-  root.traverse((child) => {
-    if (!child.isMesh) return;
-    (Array.isArray(child.material) ? child.material : [child.material]).forEach((material) => {
-      if ((material.name || "").toLowerCase().includes("lightred")) materials.add(material);
-    });
-  });
-  root.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(root);
-  const scale = root.scale.x;
-  if (materials.size === 0) {
-    const material = new THREE.MeshStandardMaterial({ color: 0x8a1010, emissive: 0xff2a2a });
-    const width = box.max.x - box.min.x;
-    const y = box.min.y + (box.max.y - box.min.y) * 0.42;
-    [-1, 1].forEach((side) => {
-      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.1, 0.05), material);
-      lamp.position.set((side * width * 0.3) / scale, y / scale, (box.min.z - 0.01) / scale);
-      root.add(lamp);
-    });
-    materials.add(material);
-  }
-  materials.forEach((material) => {
-    material.toneMapped = false;
-  });
-  root.userData.brakeLights = [...materials];
-
-  // Red glow on the road behind the car, so braking shows on every model.
-  const glow = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.4, 2),
-    new THREE.MeshBasicMaterial({
-      map: brakeGlowTexture(),
-      color: 0xff2020,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      toneMapped: false,
-    })
-  );
-  glow.rotation.x = -Math.PI / 2;
-  glow.position.set(0, 0.04 / scale, (box.min.z - 0.5) / scale);
-  glow.scale.setScalar(1 / scale);
-  root.add(glow);
-  root.userData.brakeGlow = glow;
-  setBrakeLights(root, false);
-}
-
-let glowTexture = null;
-
-function brakeGlowTexture() {
-  if (glowTexture) return glowTexture;
-  const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 128;
-  const ctx = canvas.getContext("2d");
-  const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gradient.addColorStop(0, "rgba(255,255,255,0.9)");
-  gradient.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 128, 128);
-  glowTexture = new THREE.CanvasTexture(canvas);
-  return glowTexture;
-}
-
-export function setBrakeLights(root, on) {
-  if (root.userData.brakeGlow) root.userData.brakeGlow.visible = on;
-  root.userData.brakeLights?.forEach((material) => {
-    material.emissiveIntensity = on ? BRAKE_GLOW : TAIL_GLOW;
-  });
-}
-
 export function createPlayerCar(spec) {
-  let root;
-  if (spec.model === "boaz") root = createBoazCar(spec);
-  else if (spec.model === "sepp") root = createSeppMotor(spec);
-  else root = instantiate(spec.model, spec.color, spec.accent);
-  addBrakeLights(root);
-  return root;
+  if (spec.model === "boaz") return createBoazCar(spec);
+  if (spec.model === "sepp") return createSeppMotor(spec);
+  return instantiate(spec.model, spec.color, spec.accent);
 }
 
 export function createTrafficCar() {

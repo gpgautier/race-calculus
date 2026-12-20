@@ -1,7 +1,6 @@
 import * as THREE from "three";
-import { CARS, createPlayerCar, createPoliceCar, createTrafficCar, loadCarModels, scorchCar, setBrakeLights } from "./cars.js";
-import { createWorld, TIMES_OF_DAY } from "./world.js";
-import { createCoins } from "./coins.js";
+import { CARS, createPlayerCar, createPoliceCar, createTrafficCar, loadCarModels, scorchCar } from "./cars.js";
+import { createWorld } from "./world.js";
 import { applyGpuFixes } from "./gpu-fixes.js";
 import { makeProblem } from "./math.js";
 import { GameAudio } from "./audio.js";
@@ -31,7 +30,6 @@ const ui = {
   hudCar: document.getElementById("hud-car"),
   hudStage: document.getElementById("hud-stage"),
   hudScore: document.getElementById("hud-score"),
-  hudCoins: document.getElementById("hud-coins"),
   hudTimer: document.getElementById("hud-math-timer"),
   hudGear: document.getElementById("hud-gear"),
   hudSpeed: document.getElementById("hud-speed"),
@@ -96,15 +94,6 @@ export async function startGame() {
   const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 600);
   const world = createWorld(scene, renderer);
   applyGpuFixes(renderer, world);
-  const coins = createCoins(scene, LANES);
-
-  // A random time of day per ride; ?dagdeel=ochtend|middag|avond fixes it.
-  function pickTimeOfDay() {
-    const forced = new URLSearchParams(window.location.search).get("dagdeel");
-    if (TIMES_OF_DAY[forced]) return forced;
-    const names = Object.keys(TIMES_OF_DAY);
-    return names[Math.floor(Math.random() * names.length)];
-  }
 
   const progress = loadProgress();
   let selected = CARS[0];
@@ -134,7 +123,6 @@ export async function startGame() {
     crashKind: "crash",
     wrecked: false,
     score: 0,
-    coins: 0,
     solved: 0,
     problemsSeen: 0,
     answerLeft: ANSWER_START,
@@ -233,7 +221,6 @@ export async function startGame() {
     state.crashTime = 0;
     state.wrecked = false;
     state.score = 0;
-    state.coins = 0;
     state.solved = 0;
     state.problemsSeen = 0;
     state.answerLeft = ANSWER_START;
@@ -249,14 +236,11 @@ export async function startGame() {
     clearPolice();
     clearDebris();
     for (let i = 0; i < 11; i += 1) spawnTraffic(true);
-    coins.reset();
-    world.setTimeOfDay(pickTimeOfDay());
     audio.stopChase();
     hide(ui.bomb);
     hide(ui.crash);
     hide(ui.policeAlert);
     ui.hudScore.textContent = "0";
-    ui.hudCoins.textContent = "0";
   }
 
   function burst(color, count = 40) {
@@ -307,7 +291,6 @@ export async function startGame() {
     state.crashTime = 0;
     state.crashKind = kind;
     state.wrecked = false;
-    setBrakeLights(playerMesh, false);
     audio.setEngine(0, selected.maxSpeed, false, 1, selected.model === "sepp");
     audio.stopChase();
     hideAllScreens();
@@ -379,8 +362,6 @@ export async function startGame() {
     clearTraffic();
     clearPolice();
     clearDebris();
-    coins.clear();
-    setBrakeLights(playerMesh, false);
     playerMesh.position.set(0, 0, 0);
     playerMesh.rotation.set(0, 0, 0);
     playerMesh.scale.set(1, 1, 1);
@@ -395,7 +376,6 @@ export async function startGame() {
 
   function openMath() {
     state.mode = "math";
-    setBrakeLights(playerMesh, false);
     state.problemsSeen += 1;
     state.answerLeft = answerLimit();
     state.mathLocked = false;
@@ -432,7 +412,6 @@ export async function startGame() {
       ui.clearTitle.textContent = "Rit gehaald!";
       ui.clearText.textContent = `Score: ${state.score}.`;
     }
-    ui.clearText.textContent += ` Munten: ${state.coins}.`;
     show(ui.clear);
   }
 
@@ -440,7 +419,6 @@ export async function startGame() {
     ui.hudCar.textContent = selected.name;
     ui.hudStage.textContent = selected.id === "boaz" ? "Boaz" : selected.id === "sepp" ? "Sepp" : `${selected.order} / 4`;
     ui.hudScore.textContent = String(state.score);
-    ui.hudCoins.textContent = String(state.coins);
     ui.hudSpeed.textContent = String(Math.round(state.speed));
     ui.hudTimer.textContent = String(Math.max(0, Math.ceil(state.mathIn)));
     ui.hudGear.textContent = String(state.gear);
@@ -593,7 +571,6 @@ export async function startGame() {
       else if (state.speed < Math.min(136, state.maxSpeed)) state.speed += 22 * dt;
       else state.speed -= 7 * dt;
       state.speed = THREE.MathUtils.clamp(state.speed, 0, state.maxSpeed);
-      setBrakeLights(playerMesh, brake);
 
       state.x += steer * selected.handling * dt * (0.5 + state.speed / state.maxSpeed);
       playerMesh.rotation.z = THREE.MathUtils.lerp(playerMesh.rotation.z, -steer * 0.08, 0.12);
@@ -617,12 +594,6 @@ export async function startGame() {
       state.stageTime += dt;
       state.mathIn -= dt;
       ui.hudScore.textContent = String(state.score);
-
-      const picked = coins.update(dt, state.speed, state.x);
-      if (picked > 0) {
-        state.coins += picked;
-        audio.coin();
-      }
 
       if (Math.abs(state.x) > ROAD_LIMIT) fail("crash");
 

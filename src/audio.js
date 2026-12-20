@@ -281,11 +281,6 @@ export class GameAudio {
     setTimeout(() => this.beep(784, 0.16, "triangle", 0.12), 90);
   }
 
-  coin() {
-    this.beep(988, 0.07, "square", 0.07);
-    setTimeout(() => this.beep(1319, 0.12, "square", 0.07), 60);
-  }
-
   wrong() {
     this.beep(180, 0.22, "square", 0.12);
   }
