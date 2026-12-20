@@ -82,7 +82,7 @@ function shadowsRenderCorrectly(renderer) {
   const light = new THREE.DirectionalLight(0xffffff, 2);
   light.position.set(0, 10, 0);
   light.castShadow = true;
-  light.shadow.mapSize.set(64, 64);
+  light.shadow.mapSize.set(2048, 2048);
   const plane = new THREE.Mesh(
     new THREE.PlaneGeometry(4, 4),
     new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 })
@@ -104,8 +104,10 @@ function shadowsRenderCorrectly(renderer) {
     renderer.render(scene, camera);
     renderer.readRenderTargetPixels(target, 2, 2, 1, 1, pixel);
     ok = pixel[0] > 40;
-  } catch {
+  } catch (error) {
     ok = false;
+    pixel[3] = 0;
+    console.warn(error);
   } finally {
     renderer.setRenderTarget(null);
     light.shadow.map?.dispose();
@@ -115,7 +117,31 @@ function shadowsRenderCorrectly(renderer) {
     target.dispose();
   }
   if (!ok) console.warn("Schaduwen werken niet goed op dit apparaat; ze staan uit.");
-  return ok;
+  return { ok, pixel: Array.from(pixel) };
+}
+
+// ?schaduw=uit or ?schaduw=aan overrides the self-test; ?debug shows what was chosen.
+function chooseShadows(renderer) {
+  const params = new URLSearchParams(window.location.search);
+  const forced = params.get("schaduw");
+  const test = shadowsRenderCorrectly(renderer);
+  const enabled = forced === "uit" ? false : forced === "aan" ? true : test.ok;
+  if (params.has("debug")) {
+    const gl = renderer.getContext();
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const gpu = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    const box = document.createElement("pre");
+    box.style.cssText =
+      "position:fixed;left:8px;bottom:8px;z-index:9999;margin:0;padding:6px 8px;max-width:90vw;white-space:pre-wrap;" +
+      "font:12px/1.3 monospace;color:#fff;background:rgba(0,0,0,.7);border-radius:6px;pointer-events:none";
+    box.textContent = [
+      `GPU: ${gpu}`,
+      `Zelftest pixel: ${test.pixel.join(",")} (${test.ok ? "goed" : "fout"})`,
+      `Schaduwen: ${enabled ? "aan" : "uit"}${forced ? ` (geforceerd: ${forced})` : ""}`,
+    ].join("\n");
+    document.body.append(box);
+  }
+  return enabled;
 }
 
 export async function startGame() {
@@ -128,7 +154,7 @@ export async function startGame() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.shadowMap.enabled = shadowsRenderCorrectly(renderer);
+  renderer.shadowMap.enabled = chooseShadows(renderer);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
